@@ -12,6 +12,9 @@ terminal coding agent.
 | Status | **0.2.0 released and admitted to the official plugin index** (entry `official/pohunek.runtime.muse/0.2.0.toml` in `pohunekd/pohunek-plugin-index`, since `index-1795199465`; 0.1.0 since `index-1795175178`). Version 0.1.0 was installed by id on Linux x86_64 and macOS arm64 with core v0.43.1 ([issue #5 comment](https://github.com/pohunekd/plugin-muse-code/issues/5#issuecomment-7038915694), admission run in [pohunek-plugin-index#10](https://github.com/pohunekd/pohunek-plugin-index/pull/10)); that record is not committed under `compat/`. Installing 0.2.0 by id is `unverified` (see the platform tables under "Verified behaviour"). The package covers launch, program status, session identity, resume and subagents; transcript attribution is unverified end to end; no fork. The package is proven against Muse Code 1.4.14 (`compat/RELEASE`) and core `e346eb76c`, v0.43.1 (see `kit/Cargo.toml`; the `kit` tests run against it, the `scripts/smoke` rows below ran with the v0.43.1 release binaries in a qemu/KVM guest) |
 
 The plugin carries data and evidence only (descriptor, detect rules, captures).
+The checkout holds package 0.2.1, which widens the supported range to
+`[1.4.14, 2.0.0)`; 0.2.1 is not released and has no index entry, so an install
+by id still resolves 0.2.0.
 It needs a core with every runtime feature its descriptor lists in `requires`
 (`package/runtime.toml`); core 0.39.0 has all of them.
 Handlers, reporters and parsers stay in the core repository
@@ -118,8 +121,9 @@ Debian 13 `genericcloud` image `20261103-2651`, checked against its
   write `compat/` to a second disk, and copy each `step_owned` path over the
   repository's.
 
-A new Muse release is captured by re-running the kit before the lock moves:
-`supported.below` stays at the next minor until the new captures pass.
+A new Muse release is captured by re-running the kit when `min` moves and when
+the next major arrives: the range `[min, below)` runs to the next major, so a
+later minor of the verified line is supported without new captures.
 
 ## Install and use
 
@@ -178,8 +182,10 @@ What the package does:
   trust the workspace unseen. Text sent while the approval dialog shows would
   allow a command unseen, and text sent while the question picker shows would
   pick an answer unseen; both are unverified.
-- Accepts the release range `[1.4.14, 1.5.0)`, read from
+- Accepts the release range `[1.4.14, 2.0.0)`, read from
   `Muse Code <release> (<release>-R<n>.<m>)`; the leading release is compared.
+  The range runs to the next major, so a later `1.x` minor is accepted without
+  a new capture and `2.0.0` is refused.
 - Reports `idle`, `working` and `blocked` from the screen (composer, status
   line, trust, sign-in, API-key, approval and question dialogs), from the
   terminal title, and from OSC 7501 records (`app=muse`, the probe is answered).
@@ -320,7 +326,7 @@ unverified.
 | Resume and fork | `muse resume <id>` works for a root session and for a fork; `/fork` prints the fork id and `muse resume <id>`; `/clear` starts a new session and prints the old id |
 | Prompt seed | `muse "<prompt>"` submits the prompt as the first turn |
 | Model-free modes | `--provider echo` (credential-free) and `--base-url` against a loopback endpoint both work |
-| Package (P1) | `kit` tests: reproducible build with only `detect.toml` and `runtime.toml`, daemon accepts the descriptor, banner `Muse Code 1.4.14 (1.4.14-R7309.1)` is in range and 1.4.13, 1.5.0 and malformed banners are refused, the captured process matches, 55 screens of 15 scenarios read as the case table says, a spinner title reads working; the macOS `working` screens at 120 and 200 columns (the `◆` status line) read working through `working_status_line`; the launcher update-notice line alone (Linux and macOS captures) reads working through `launcher_update_notice`, while the drawn `update-notice/120.txt` reads idle because `idle_composer` outranks that rule |
+| Package (P1) | `kit` tests: reproducible build with only `detect.toml` and `runtime.toml`, daemon accepts the descriptor, banner `Muse Code 1.4.14 (1.4.14-R7309.1)` is in range and 1.4.13, 2.0.0, 2.1.0 and malformed banners are refused while the later minors 1.4.15, 1.5.0 and 1.19.0 are accepted, the captured process matches, 55 screens of 15 scenarios read as the case table says, a spinner title reads working; the macOS `working` screens at 120 and 200 columns (the `◆` status line) read working through `working_status_line`; the launcher update-notice line alone (Linux and macOS captures) reads working through `launcher_update_notice`, while the drawn `update-notice/120.txt` reads idle because `idle_composer` outranks that rule |
 | Launch (P1, `scripts/smoke`) | Descriptor 0.2.0 through the pohunek v0.43.1 release binaries, Muse 1.4.14, in a loopback-only namespace inside a `-nic none` qemu/KVM guest (Debian 13, 2 vCPU, 2 GiB): in a checkout that no `[checkout_trust]` list names, no launch carries `--trust-workspace` (also not from a profile that names it), Muse shows its trust dialog, the session reads `blocked`, `session input` is refused with `session_input_blocked` and an initial input with `session_input_not_ready`, and no trust record is written; in a workspace that Muse's own trust record (`trust.json`) trusts, `--agent muse` launches without the flag, shows no dialog, reaches the composer, renders an echo turn, and after stop `session resume` runs `muse-bin-<release> -c managed_hooks_env_vars=[...] resume <id>`; with a profile of `--provider echo` the initial input reaches the composer, `echo: <prompt>` renders, the session reads `working` during the delayed echo and `idle` after it, a second input works; the launcher records no update check and the release files stay unchanged. The positive case (a listed public checkout launches with the flag) is unverified with Muse; the seeded trust record is a probe format, not a kit capture |
 | Identity and resume (P2, `scripts/smoke`) | Same run (descriptor 0.2.0, core v0.43.1): with `--provider echo` the first turn binds the session to the Muse session id that names its `<uuid>/session.jsonl` directory, the reminder threads are filtered, and `session resume` runs `muse-bin-<release> <profile args> -c managed_hooks_env_vars=[...] resume <id>` in the workspace, without `--trust-workspace`, with `TBH_MANAGED_HOOKS_PATH` and `POHUNEK_SESSION_ID` in its environment and the reference unchanged |
 | Recovery and profile key (P3, `scripts/smoke`) | Descriptor 0.2.0, core v0.43.1, in a `-nic none` qemu/KVM guest, in a workspace trusted through the seeded Muse trust record: With the session log moved away `session resume` is refused with `agent_native_reference_missing`; a profile with `--provider meta --base-url` on the loopback stub and a placeholder `META_API_KEY` in `[env]` runs a turn that renders the stub reply, and the placeholder appears in no file below `--root` except the profile |

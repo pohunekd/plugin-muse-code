@@ -1,12 +1,13 @@
 # Runtime descriptor of the Muse Code package.
 #
 # Verified against Muse Code 1.4.14 (compat/RELEASE). The supported release
-# range below is `[min, below)`: `below` stays at the next minor until the
-# captures of a newer release pass.
+# range below is `[min, below)` and runs to the next major: every later minor
+# of the verified line is accepted and the next major is refused, so a newer
+# minor needs no capture of its own.
 
 schema = 1
 id = "pohunek.runtime.muse"
-version = "0.2.0"
+version = "0.2.1"
 runtime_api = 1
 requires = ["checkout-trust-args-v1", "version-probe-revision-v1", "launch-env-v1", "input-refuse-while-blocked-v1", "config-home-subdir-v1", "integration-muse-hook-v1", "transcripts-data-root-v1"]
 
@@ -35,8 +36,9 @@ detect_manifest = "detect.toml"
 prompt_arg = false
 # `muse --version` prints `Muse Code <release> (<release>-R<n>.<m>)` on stdout;
 # the leading release is the one compared, the parenthesised id is the
-# annotation.
-version_probe = { parser = "semver-revision-line-v1", args = ["--version"], min = "1.4.14", below = "1.5.0", line = "Muse Code {version} {annotation}" }
+# annotation. `1.4.14` is the verified floor and `2.0.0` the first unsupported
+# release.
+version_probe = { parser = "semver-revision-line-v1", args = ["--version"], min = "1.4.14", below = "2.0.0", line = "Muse Code {version} {annotation}" }
 
 # The launcher replaces its binary in the background on every start unless
 # told not to; a pinned release must not change under a running host.
@@ -68,7 +70,7 @@ args = ["resume", "{reference}"]
 # descriptor declares no fork. Leaving out `[fork]` is also what makes cores
 # before 0.41.0 refuse this descriptor, which they require it to carry; those
 # cores do not drop a profile's `--trust-workspace`, so the table must not
-# return while 0.2.0 relies on that.
+# return while 0.2.x relies on that.
 
 # Muse chooses the session id; the root thread's SessionStart hook reports it
 # with the first turn. After `/clear` Muse 1.4.14 runs that hook without the
