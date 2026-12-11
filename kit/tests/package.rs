@@ -138,7 +138,7 @@ fn the_descriptor_declares_the_launch_contract_of_the_captured_release() {
 }
 
 #[test]
-fn the_version_probe_accepts_the_captured_banner_and_the_locked_release_only() {
+fn the_version_probe_accepts_every_minor_of_the_line_and_refuses_the_next_major() {
     let definition = installed_definition();
     let policy = definition
         .version_probe_policy()
@@ -154,9 +154,22 @@ fn the_version_probe_accepts_the_captured_banner_and_the_locked_release_only() {
         "the probed release {version} is the locked release {}",
         release.trim()
     );
+    // The range runs to the next major: a later minor of the verified line
+    // needs no capture of its own.
+    for accepted in [
+        "Muse Code 1.4.15 (1.4.15-R1)",
+        "Muse Code 1.5.0 (1.5.0-R1)",
+        "Muse Code 1.19.0 (1.19.0-R12.3)",
+    ] {
+        assert!(
+            policy.check_output(accepted).is_ok(),
+            "{accepted:?} is a later minor of the verified line"
+        );
+    }
     for refused in [
         "Muse Code 1.4.13 (1.4.13-R2)",
-        "Muse Code 1.5.0 (1.5.0-R1)",
+        "Muse Code 2.0.0 (2.0.0-R1)",
+        "Muse Code 2.1.0 (2.1.0-R1.1)",
         "Muse Code 1.4.14",
         "muse 1.4.14 (1.4.14-R7309.1)",
         "",
